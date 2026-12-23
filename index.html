@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3949d6"><link rel="apple-touch-icon" href="icon-192.png">
+<title>BunkCash shift handover</title>
+<meta name="claude:search" content="A petrol bunk shift cash handover calculator. Enter fuel meter readings, count notes and coins, add UPI, card, credit and expenses, see whether the shift is matched, short or excess, then share the receipt, save history and export CSV.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2f1;--card:#fff;--ink:#102a2a;--mut:#55706e;--line:#cfdbd9;--p:#137a48;--x:#c8401c;--d:#1d5fa8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1a1a;--card:#142626;--ink:#e6f1ef;--mut:#93aeab;--line:#2a4341;--p:#4cc486;--x:#ff7d55;--d:#6fb0f5}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1a1a;--card:#142626;--ink:#e6f1ef;--mut:#93aeab;--line:#2a4341;--p:#4cc486;--x:#ff7d55;--d:#6fb0f5}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:12px 12px 130px}
+h1,.big{font-family:'Barlow Condensed',Impact,sans-serif;margin:0}
+h2{font-size:17px;margin:0 0 8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+.g{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+label{font-size:13px;color:var(--mut);display:block}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;width:100%;min-width:0}
+button{cursor:pointer;font-weight:600}
+.row{display:grid;grid-template-columns:52px 44px 1fr 44px 80px;gap:6px;align-items:center;margin-top:6px;text-align:center}
+.row span:last-child{text-align:right}
+.noz{border-left:5px solid var(--c);padding-left:8px;margin-top:12px}
+.warn{color:var(--x);font-weight:600;font-size:14px}
+.sum{display:flex;justify-content:space-between;margin-top:8px;font-weight:600}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:3px solid var(--c,var(--line));padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));text-align:center}
+.big{font-size:32px;color:var(--c,var(--ink))}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+pre{white-space:pre-wrap;font-size:13px}
+:root{--bg:#f3f5f9;--card:#fff;--ink:#141b2d;--mut:#5d687f;--line:#e1e6ef;--a:#3949d6;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1220;--card:#181e30;--ink:#eef1f8;--mut:#9aa5bd;--line:#2c3550;--a:#97a3ff;--on:#0e1220}}
+:root[data-theme=dark]{--bg:#0e1220;--card:#181e30;--ink:#eef1f8;--mut:#9aa5bd;--line:#2c3550;--a:#97a3ff;--on:#0e1220}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+h1{font-size:30px;color:var(--a)}h2{font-size:19px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;background:var(--bg);padding:8px 0}
+nav a{flex:1;text-align:center;padding:10px 0;border-radius:99px;background:var(--card);color:var(--a);font-weight:600;text-decoration:none;font-size:14px}
+section{border:0;border-radius:18px;padding:16px;box-shadow:0 2px 10px #0000000f;scroll-margin-top:60px}
+input,select,button{border-radius:12px;min-height:46px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+button:active{transform:scale(.97)}
+[data-scan],[data-s],#save,#add,#addoil{background:var(--a);border-color:var(--a);color:var(--on)}
+[data-reset]{display:block;width:auto;min-height:32px;margin:0 0 6px auto;padding:4px 10px;font-size:13px;background:none;color:var(--mut)}
+footer{border-radius:20px 20px 0 0;box-shadow:0 -4px 16px #0000001a}
+</style></head><body><main>
+<header><h1>BunkCash</h1></header><nav><a href="#meter">Meter</a><a href="#oilsec">Oil</a><a href="#cashsec">Cash</a><a href="#others">Others</a><a href="#done">Finish</a></nav>
+<section><h2>Shift</h2><div class="g"><label>Date<input type="date" data-k="date"></label><label>Shift<select data-k="shift"><option>Morning</option><option>Evening</option><option>Night</option></select></label><label>Attendant<input data-k="name"></label></div></section>
+<section><h2>Rates (₹ per litre)</h2><button data-reset="rates">Reset rates</button><div class="g" id="rates"></div></section>
+<section id="meter"><h2>Meter readings</h2><div id="noz"></div><button id="add" style="margin-top:12px">Add nozzle</button><div id="fuel"></div></section>
+<section id="oilsec"><h2>Oil sales</h2><button data-reset="oil">Reset oil sales</button><div id="oil"></div><button id="addoil" style="margin-top:8px">Add oil</button><div class="sum" id="oiltot"></div></section>
+<section id="cashsec"><h2>Notes</h2><button data-reset="n">Reset notes</button><div id="notes"></div><h2 style="margin-top:14px">Coins</h2><button data-reset="k">Reset coins</button><div id="coins"></div><div class="sum" id="cash"></div></section>
+<section id="others"><h2>Other amounts (₹)</h2><button data-reset="other">Reset other amounts</button><div class="g" id="other"></div></section>
+<section id="done"><h2>Handover</h2><div class="g"><button id="save">Save shift</button><button id="wa">WhatsApp</button><button id="copy">Copy</button></div><p id="msg" role="status"></p><pre id="rc"></pre></section>
+<section><h2>Shift history</h2><div id="hist"></div><div class="g" style="margin-top:8px"><button id="csv">Export CSV</button><button id="reset">New shift</button></div></section>
+</main>
+<footer id="foot"><div class="big" id="res"></div><div id="sub"></div></footer>
+<dialog id="dlg"><p id="dt"></p><form method="dialog" class="g"><button value="no">Cancel</button><button value="yes">Yes</button></form></dialog>
+<script>
+const F=['Petrol','XP95','Diesel','Oil pump'],C=['var(--p)','var(--x)','var(--d)','var(--mut)'],N=[500,200,100,50,20,10],K=[20,10,5,2,1];
+const O=[['upi','UPI'],['card','Card'],['credit','Fleet / credit'],['exp','Expenses paid'],['float','Opening float']];
+const KEY='bunkcash_v3_rebuild',HK='bunkcash_history';
+const $=id=>document.getElementById(id),n=v=>Math.max(0,parseFloat(v)||0),r=v=>Math.round(v*100)/100,money=v=>'₹'+r(v).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const fresh=(rates=['','','',''],noz)=>({op:noz?1:0,date:today(),shift:'Morning',name:'',rates,noz:noz||F.map((_,f)=>({f,o:'',c:'',t:''})),n:{},k:{},upi:'',card:'',credit:'',exp:'',float:''});
+let S=load(KEY,fresh()),H=load(HK,[]),T;
+if(!S.op){if(!S.noz.some(z=>z.f===3))S.noz.push({f:3,o:'',c:'',t:''});S.op=1}
+function calc(){
+ const lit=[0,0,0,0],amt=[0,0,0,0];let bad=false,norate=false;
+ S.noz.forEach(z=>{if(z.c==='')return;const l=n(z.c)-n(z.o)-n(z.t);if(z.o===''||l<0){bad=true;return}if(l&&!n(S.rates[z.f]))norate=true;lit[z.f]+=l;amt[z.f]+=l*n(S.rates[z.f])});
+ const notes=N.reduce((a,d)=>a+d*n(S.n[d]),0),coins=K.reduce((a,d)=>a+d*n(S.k[d]),0);
+ const oil=r((S.oil||[]).reduce((a,o)=>a+n(o.q)*n(o.p),0)),sales=r(amt[0]+amt[1]+amt[2]+amt[3]+oil),acc=r(notes+coins-n(S.float)+n(S.upi)+n(S.card)+n(S.credit)+n(S.exp)),diff=r(acc-sales);
+ const status=bad?'CHECK READINGS':norate?'ENTER RATES':!sales?'ENTER READINGS':Math.abs(diff)<1?'MATCHED':diff<0?'SHORT':'EXCESS';
+ return{lit,amt,oil,notes,coins,cash:notes+coins,sales,acc,diff,status}}
+function receipt(x){return[`BunkCash handover`,`${S.date} ${S.shift} ${S.name}`,
+ ...S.noz.map((z,i)=>`Nozzle ${i+1} ${F[z.f]}: ${z.o||'-'} to ${z.c||'-'}, test ${z.t||0} L`),
+ ...F.map((f,i)=>`${f}: ${r(x.lit[i])} L x ${n(S.rates[i])} = ${money(x.amt[i])}`),...(S.oil||[]).filter(o=>n(o.q)).map(o=>`Oil ${o.n||''}: ${o.q} x ${money(n(o.p))}`),`Oil sales: ${money(x.oil)}`,`Total sales: ${money(x.sales)}`,
+ ...N.filter(d=>n(S.n[d])).map(d=>`Note ₹${d} x ${S.n[d]}`),...K.filter(d=>n(S.k[d])).map(d=>`Coin ₹${d} x ${S.k[d]}`),
+ `Cash counted: ${money(x.cash)}`,...O.map(([k,l])=>`${l}: ${money(n(S[k]))}`),`Accounted: ${money(x.acc)}`,x.status==='SHORT'?`Missing amount: ${money(-x.diff)}`:`Result: ${x.status} ${money(x.diff)}`].join('\n')}
+function update(){const x=calc();
+ S.noz.forEach((z,i)=>{const l=n(z.c)-n(z.o)-n(z.t),e=$('z'+i),bad=z.c!==''&&(z.o===''||l<0);e.className=bad?'warn':'';e.textContent=z.c===''?'':bad?'Check opening, closing and test litres':`${r(l)} L = ${money(l*n(S.rates[z.f]))}`});
+ N.forEach(d=>$('n'+d).textContent=money(d*n(S.n[d])));K.forEach(d=>$('k'+d).textContent=money(d*n(S.k[d])));
+ $('fuel').innerHTML=F.map((f,i)=>`<div class="sum" style="color:${C[i]}"><span>${f} ${r(x.lit[i])} L</span><span>${money(x.amt[i])}</span></div>`).join('');
+ $('oiltot').textContent=`Oil total ${money(x.oil)}`;
+ $('cash').textContent=`Notes ${money(x.notes)} + coins ${money(x.coins)} = ${money(x.cash)}`;
+ const ok=['MATCHED','SHORT','EXCESS'].includes(x.status);
+ $('foot').style.setProperty('--c',x.status==='MATCHED'?'var(--p)':x.status==='SHORT'?'var(--x)':x.status==='EXCESS'?'var(--d)':'var(--line)');
+ $('res').style.color=ok?'var(--c)':'var(--mut)';
+ $('res').textContent=x.status==='SHORT'?'MISSING '+money(-x.diff):x.status+(x.status==='EXCESS'?' '+money(x.diff):'');
+ $('sub').textContent=`Sales ${money(x.sales)} · Accounted ${money(x.acc)}`;
+ $('rc').textContent=receipt(x);
+ if(!store(KEY,S))$('msg').textContent='This browser is not saving drafts.'}
+const num=(a,v)=>`<input type="number" inputmode="decimal" min="0" step="any" ${a} value="${esc(v)}">`;
+function counter(set,d,key){return`<div class="row"><b>₹${d}</b><button data-s="${key}" data-d="${d}" data-v="-1" aria-label="Remove one ₹${d}">−</button>${num(`data-c="${key}" data-d="${d}" aria-label="Count of ₹${d}"`,set[d]??'')}<button data-s="${key}" data-d="${d}" data-v="1" aria-label="Add one ₹${d}">+</button><span id="${key}${d}"></span></div>`}
+function build(){
+ document.querySelectorAll('[data-k]').forEach(e=>e.value=S[e.dataset.k]);
+ $('rates').innerHTML=F.map((f,i)=>`<label style="color:${C[i]}">${f}${num(`data-r="${i}"`,S.rates[i])}</label>`).join('');
+ $('noz').innerHTML=S.noz.map((z,i)=>`<div class="noz" style="--c:${C[z.f]}"><div class="g"><b>Nozzle ${i+1}</b><select data-i="${i}" data-z="f" aria-label="Fuel">${F.map((f,j)=>`<option value="${j}"${j==z.f?' selected':''}>${f}</option>`).join('')}</select><button data-del="${i}">Remove</button></div><div class="g">${[['o','Opening'],['c','Closing'],['t','Test litres']].map(([k,l])=>`<label>${l}${num(`data-i="${i}" data-z="${k}"`,z[k])}</label>`).join('')}</div><div class="g" style="grid-template-columns:1fr;margin-top:8px"><button data-rz="${i}">Reset readings</button></div><div id="z${i}"></div></div>`).join('');
+ $('notes').innerHTML=N.map(d=>counter(S.n,d,'n')).join('');$('coins').innerHTML=K.map(d=>counter(S.k,d,'k')).join('');
+ $('other').innerHTML=O.map(([k,l])=>`<label>${l}${num(`data-o="${k}"`,S[k])}</label>`).join('');
+ $('oil').innerHTML=(S.oil||[]).map((o,i)=>`<div class="g" style="grid-template-columns:2fr 1fr 1fr auto;margin-top:6px;align-items:end"><label>Oil name<input data-oil="${i}" data-f="n" value="${esc(o.n)}"></label><label>Qty${num(`data-oil="${i}" data-f="q"`,o.q)}</label><label>Price ₹${num(`data-oil="${i}" data-f="p"`,o.p)}</label><button data-od="${i}" aria-label="Remove oil">✕</button></div>`).join('');
+ history();update()}
+$('addoil').onclick=()=>{(S.oil=S.oil||[]).push({n:'',q:'',p:''});build()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-od]');if(b){S.oil.splice(b.dataset.od,1);build()}});
+function history(){$('hist').innerHTML=H.length?H.map((h,i)=>`<div class="sum"><span>${esc(h.date)} ${esc(h.shift)} ${esc(h.name)}<br>${h.status==='SHORT'?'Missing '+money(-h.diff):esc(h.status)+' '+money(h.diff)}</span><button data-rm="${i}" style="width:auto">Delete</button></div>`).join(''):'Saved shifts appear here. Tap Save shift after each handover.'}
+function ask(t,fn){$('dt').textContent=t;const d=$('dlg');d.returnValue='';d.onclose=()=>d.returnValue==='yes'&&fn();d.showModal()}
+document.addEventListener('input',e=>{const t=e.target,a=t.dataset,v=t.value;
+ if(a.k)S[a.k]=v;else if(a.r)S.rates[a.r]=v;else if(a.z)S.noz[a.i][a.z]=a.z==='f'?+v:v;else if(a.c)S[a.c][a.d]=v;else if(a.o)S[a.o]=v;else if(a.oil)S.oil[a.oil][a.f]=v;else return;
+ a.z==='f'?build():update()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+ if(a.s){S[a.s][a.d]=Math.max(0,n(S[a.s][a.d])+ +a.v);b.parentNode.querySelector('input').value=S[a.s][a.d];update()}
+ if(a.del)ask('Remove this nozzle?',()=>{S.noz.splice(a.del,1);build()});
+ if(a.rm)ask('Delete this saved shift?',()=>{H.splice(a.rm,1);store(HK,H);history()})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-reset],[data-rz]');if(!b)return;const k=b.dataset.reset,i=b.dataset.rz;
+ ask(b.textContent+'?',()=>{if(i!==undefined)Object.assign(S.noz[i],{o:'',c:'',t:''});else if(k==='rates')S.rates=['','','',''];else if(k==='oil')S.oil=[];else if(k==='other')O.forEach(([f])=>S[f]='');else S[k]={};build()})});
+$('add').onclick=()=>{S.noz.push({f:0,o:'',c:'',t:''});build()};
+$('save').onclick=()=>{const x=calc();if(!['MATCHED','SHORT','EXCESS'].includes(x.status)){$('msg').textContent='Fix the readings and rates before saving.';return}
+ S.id=S.id||Date.now();const h={id:S.id,date:S.date,shift:S.shift,name:S.name,status:x.status,diff:x.diff,missing:x.status==='SHORT'?r(-x.diff):0,oil:x.oil,sales:x.sales,cash:x.cash,upi:n(S.upi),card:n(S.card),credit:n(S.credit),exp:n(S.exp),float:n(S.float),petrol:r(x.lit[0]),xp95:r(x.lit[1]),diesel:r(x.lit[2]),oilpump:r(x.lit[3])};
+ const i=H.findIndex(q=>q.id===h.id);i<0?H.unshift(h):H[i]=h;$('msg').textContent=store(HK,H)?'Shift saved.':'Could not save in this browser.';history();update()};
+$('wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(receipt(calc())),'_blank');
+const copy=(t,ok)=>navigator.clipboard.writeText(t).then(()=>$('msg').textContent=ok).catch(()=>$('msg').textContent='Could not copy. Select the receipt below and copy it.');
+$('copy').onclick=()=>copy(receipt(calc()),'Receipt copied.');
+$('reset').onclick=()=>ask('Start a new shift? Unsaved entries will be cleared. Closing readings become opening readings.',()=>{S=fresh(S.rates,S.noz.map(z=>({f:z.f,o:z.c||z.o,c:'',t:''})));$('msg').textContent='';build()});
+$('csv').onclick=()=>{if(!H.length){$('msg').textContent='Save a shift first.';return}
+ const cols=Object.keys(H[0]).filter(k=>k!=='id'),q=v=>{v=String(v);if(/^[=+\-@]/.test(v)&&isNaN(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ const csv=[cols.join(','),...H.map(h=>cols.map(c=>q(h[c])).join(','))].join('\n');
+ const u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='bunkcash-history.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+build();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
